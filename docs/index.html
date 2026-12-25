@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Paper deconstruction: A Watermark for Large Language Models</title>
+<meta name="claude:search" content="An animated blog explaining the three watermarking algorithms for large language models by Kirchenbauer et al. Readers step through green and red lists, move a delta slider, attack a token window and watch a z-score detector. An interactive paper explainer.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;800&family=Source+Serif+4:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f7f9fb;--fg:#17202e;--mute:#566275;--card:#fff;--line:#d5dce6;--g:#0f8a5f;--gbg:#d6f3e6;--r:#c22f4e;--rbg:#fbe0e6;--ink:#3346c9;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101725;--fg:#e7ecf5;--mute:#a3aec2;--card:#182133;--line:#2d3a52;--g:#4fd6a0;--gbg:#123c30;--r:#ff8199;--rbg:#461f2c;--ink:#98a7ff;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101725;--fg:#e7ecf5;--mute:#a3aec2;--card:#182133;--line:#2d3a52;--g:#4fd6a0;--gbg:#123c30;--r:#ff8199;--rbg:#461f2c;--ink:#98a7ff;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:18px/1.65 'Source Serif 4',Georgia,serif}
+main{max-width:720px;margin:auto;padding:32px 20px 64px}
+h1,h2,h3,button,.ui{font-family:'Bricolage Grotesque',system-ui,sans-serif}
+h1{font-size:clamp(1.6rem,5vw,2.3rem);line-height:1.2;margin:0 0 16px}
+h2{margin:56px 0 8px;font-size:1.7rem;line-height:1.2}
+h3{margin:24px 0 4px}
+a{color:var(--ink)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin:18px 0}
+button{font-size:.95rem;border:1.5px solid var(--ink);background:transparent;color:var(--ink);border-radius:99px;padding:7px 15px;margin:3px;cursor:pointer}
+button.on{background:var(--ink);color:var(--card)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.t{display:inline-block;padding:2px 9px;margin:3px;border-radius:7px;border:1px solid var(--line);transition:.5s}
+.g{background:var(--gbg);color:var(--g);border-color:var(--g)}
+.r{background:var(--rbg);color:var(--r);border-color:var(--r)}
+.x{text-decoration:line-through;opacity:.45}
+.pick{transform:scale(1.15);box-shadow:0 0 0 3px var(--g)}
+.row{display:grid;grid-template-columns:90px 1fr 56px;gap:10px;align-items:center;margin:8px 0;font-family:'Bricolage Grotesque',system-ui,sans-serif;font-size:.95rem}
+.bar{height:20px;border-radius:5px;background:var(--mute);width:0;transition:width .6s,background .6s}
+.say{min-height:3.4em;margin:10px 0 0;font-weight:600}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+td,th{border-bottom:1px solid var(--line);padding:7px;text-align:left}
+pre{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:.85rem}
+input[type=range]{width:100%;accent-color:var(--g)}
+#dots{display:grid;grid-template-columns:repeat(20,1fr);gap:4px}
+#dots i{aspect-ratio:1;border-radius:50%;background:var(--line);transition:background .25s}
+#dots i.g{background:var(--g)}#dots i.r{background:var(--r)}
+.big{font:800 2.6rem 'Bricolage Grotesque',system-ui,sans-serif}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>Paper deconstruction: A Watermark for Large Language Models</h1>
+<p>This blog breaks down the research paper by Kirchenbauer et al., idea by idea, with demos you can try.</p>
+<h2>What is watermarking?</h2>
+<p>Watermarking means <strong>hiding a pattern in AI-generated text</strong> while the text is being written. A human reader sees ordinary sentences, but a computer that knows the rule can find the pattern.</p>
+<p>Take “The weather is beautiful today” and “The weather is lovely today”. Both read naturally. A watermarking model quietly leans towards certain words, perhaps “lovely” here. One such choice tells us nothing, but many of them across a paragraph form a signal that can be measured.</p>
+<p>This matters because it offers a way to check whether text came from a particular model, for example when looking into automated fake news or misuse in academic work.</p>
+
+<h2>The one idea to hold on to</h2>
+<p>Before each new token, the model secretly splits its vocabulary into a <span class="t g">green list</span> and a <span class="t r">red list</span>, then favours green. One green word proves nothing. Far too many green words is a fingerprint.</p>
+<p>The split isn’t fixed. It depends on what came before. Choose the previous word and watch the colours change.</p>
+<div class="box">
+<div>The weather <span id="prev"></span></div>
+<p id="words"></p>
+</div>
+
+<h2>Algorithm 1: the hard red list</h2>
+<p><strong>Rule: red tokens are banned.</strong> (Section 2, page 2.)</p>
+<div class="box">
+<div class="ui">The weather is <span class="t" id="out1">___</span></div>
+<div id="bars1"></div>
+<p class="say" id="say1" aria-live="polite"></p>
+<button id="next1">Next step</button>
+</div>
+<p><strong>The catch:</strong> after “Barack”, the natural token is “Obama”. If “Obama” is red, the model must write something else. Text with only one sensible continuation is called <em>low-entropy</em>, and a hard ban damages it.</p>
+
+<h2>Algorithm 2: the soft red list</h2>
+<p><strong>Rule: nudge, don’t ban.</strong> A <em>logit</em> is the model’s raw score for a token. Add δ (delta) to every green logit, then apply softmax to turn scores into probabilities. γ (gamma) is the share of the vocabulary that is green, here 0.5. (Section 3, page 4.)</p>
+<div class="box">
+<label class="ui" for="d">Bias δ = <strong id="dv">2.0</strong></label>
+<input type="range" id="d" min="0" max="6" step="0.5" value="2">
+<div id="bars2"></div>
+<p class="say" id="say2"></p>
+</div>
+<p>Now try the low-entropy case: <button id="obama">Make one word overwhelmingly likely</button> A red word far ahead of the rest stays ahead at small δ, so quality survives.</p>
+
+<h2>Algorithm 3: robust private watermarking</h2>
+<p>Algorithms 1 and 2 can be run in public: anyone who knows the hashing rule can rebuild the lists. A <strong>secret key</strong> K fixes that. (Section 5, pages 6–7.)</p>
+<h3>Why not just hash more previous words?</h3>
+<p>If all of the last five tokens decide the list, editing one token reshuffles the next five lists. The paper calls this <em>downstream impact attack amplification</em>. Compare:</p>
+<div class="box">
+<div id="chain"></div>
+<button id="naive">Edit one token: naive window</button><button id="smart">Edit one token: Algorithm 3</button>
+<p class="say" id="say3" aria-live="polite">The window here is h = 5.</p>
+</div>
+<h3>How Algorithm 3 picks a word</h3>
+<p>The goal is to find a word that is <strong>both green and still a good choice</strong>. The model checks one word at a time, starting with its favourite.</p>
+<ol>
+<li><strong>Take the best word not yet checked.</strong></li>
+<li><strong>Find its colour.</strong> Combine it with each of the previous h words and the secret key, which gives h numbers (hashes). The smallest number decides: green or red.</li>
+<li><strong>If it is green, use it.</strong> Done.</li>
+<li><strong>If it is red, look at the next word.</strong> If its score is no more than δ below the favourite’s, go back to step 1. Otherwise stop and use the favourite, even though it is red.</li>
+</ol>
+<p>Below, h = 3 (the previous words are “The weather is”) and δ = 2.</p>
+<h3>Where does the limit come from?</h3>
+<p>δ is <strong>the most score you are willing to give up to get a green word</strong>. So the lowest acceptable score is the favourite’s score minus δ: <strong>8 − 2 = 6</strong>.</p>
+<div class="scroll"><table>
+<tr><th>Word</th><th>Score</th><th>Points below the favourite</th><th>Worth checking?</th></tr>
+<tr><td>beautiful</td><td>8</td><td>0</td><td>Yes</td></tr>
+<tr><td>lovely</td><td>7</td><td>1</td><td>Yes</td></tr>
+<tr><td>sunny</td><td>6</td><td>2</td><td>Yes, exactly at the limit</td></tr>
+<tr><td>nice</td><td>5</td><td>3</td><td>No</td></tr>
+</table></div>
+<p>With δ = 3 the limit would be 5, so “nice” would be checked too. A larger δ finds green words more often, which strengthens the watermark, but may pick weaker words.</p>
+<div class="box">
+<button id="s1">A green word is found</button><button id="s2">The search gives up</button>
+<div class="scroll"><table><thead><tr><th>Candidate (logit)</th><th>Hashes with “is, weather, The”</th><th>Result</th></tr></thead><tbody id="search"></tbody></table></div>
+<p class="say" id="say4" aria-live="polite">Pick a scenario.</p>
+</div>
+<p>Each decision depends on only one of the previous tokens, chosen pseudorandomly. So editing one token changes a given later decision with probability about 1/h. The paper describes this with greedy sampling (always take the top choice) and notes it can be extended.</p>
+
+<h2>Detection: count the green tokens</h2>
+<p>The detector rebuilds the lists, counts green tokens and runs a one-proportion z-test. It needs the rule (and the key, if private), but not the language model.</p>
+<div class="box scroll" style="text-align:center;font-size:1.35rem">
+<math display="block"><mrow><mi>z</mi><mo>=</mo><mfrac><mrow><msub><mrow><mo>|</mo><mi>s</mi><mo>|</mo></mrow><mi>G</mi></msub><mo>−</mo><mi>γ</mi><mi>T</mi></mrow><msqrt><mrow><mi>T</mi><mi>γ</mi><mo>(</mo><mn>1</mn><mo>−</mo><mi>γ</mi><mo>)</mo></mrow></msqrt></mfrac></mrow></math>
+<div class="ui" style="font-size:.85rem;color:var(--mute)">Equation (3), page 3 of the paper</div>
+</div>
+<div class="scroll"><table>
+<tr><th>Symbol</th><th>Meaning</th><th>In the example below</th></tr>
+<tr><td>|s|<sub>G</sub></td><td>Number of green tokens found in the text</td><td>80 (watermarked)</td></tr>
+<tr><td>T</td><td>Number of tokens counted</td><td>100</td></tr>
+<tr><td>γ</td><td>Share of the vocabulary that is green</td><td>0.5</td></tr>
+<tr><td>γT</td><td>Green tokens expected without a watermark</td><td>50</td></tr>
+<tr><td>√(Tγ(1 − γ))</td><td>Standard deviation: how much that count normally varies by chance</td><td>5</td></tr>
+</table></div>
+<p>In words: <strong>z is how many standard deviations the green count is above what chance would give.</strong> Here z = (80 − 50) / 5 = 6. The starting assumption (the null hypothesis) is that the writer knew nothing about the green and red lists. A large z is strong evidence against that assumption.</p>
+<div class="box">
+<button id="human">Scan human text</button><button id="wm">Scan watermarked text</button>
+<div id="dots"></div>
+<div class="big" id="z">z = 0.0</div>
+<p class="say" id="say5">100 tokens, γ = 0.5, so about 50 green are expected by chance.</p>
+</div>
+<p>The paper uses z &gt; 4 as an example threshold, a false-positive rate of about 3 in 100,000. A high score is strong statistical evidence, not absolute proof of who wrote the text. Repeated phrases can inflate the count, so the authors suggest counting each repeated n-gram once.</p>
+
+<h2>The three side by side</h2>
+<div class="scroll"><table>
+<tr><th></th><th>1: Hard</th><th>2: Soft</th><th>3: Private</th></tr>
+<tr><td>Red tokens allowed?</td><td>Never</td><td>Yes</td><td>When the search gives up</td></tr>
+<tr><td>Green tokens are</td><td>Compulsory</td><td>Preferred</td><td>Searched for</td></tr>
+<tr><td>Secret key</td><td>Not in basic form</td><td>Not in basic form</td><td>Yes</td></tr>
+<tr><td>Main gain</td><td>Simple, strong signal</td><td>Better text</td><td>Privacy, less amplification</td></tr>
+</table></div>
+
+<h2>The takeaway</h2>
+<p>It’s a three-way trade between signal strength, text quality and resistance to removal. In the paper’s tests (multinomial sampling, γ = 0.5, about 200 tokens, z = 4), δ = 1 caught 76.7% of watermarked samples and δ = 2 caught 98.4%. A larger δ is easier to detect but can hurt quality.</p>
+<p><a href="https://arxiv.org/abs/2301.10226">Paper on arXiv</a> and the <a href="https://github.com/jwkirchenbauer/lm-watermarking">authors’ code</a>. The word examples and hash values on this page are illustrative, not results from the paper.</p>
+</main>
+<script>
+const $=i=>document.getElementById(i),W=['beautiful','lovely','nice','sunny'];
+const sets={is:[0,1,0,1,1,0],was:[1,0,0,1,0,1],looks:[1,1,1,0,0,0]},V=['beautiful','lovely','nice','sunny','grim','mild'];
+function prev(k){$('prev').innerHTML=Object.keys(sets).map(x=>`<button class="${x==k?'on':''}" onclick="prev('${x}')">${x}</button>`).join('');$('words').innerHTML=V.map((w,i)=>`<span class="t ${sets[k][i]?'g':'r'}">${w}</span>`).join('')}
+prev('is');
+const rows=(el)=>$(el).innerHTML=W.map(w=>`<div class="row"><span class="t">${w}</span><div class="bar"></div><span></span></div>`).join('');
+rows('bars1');rows('bars2');
+const R1=[...$('bars1').children],green=[0,1,0,1];let s=0;
+const text=['The model predicts a probability for each next token.','It hashes the previous token, “is”, to seed a random number generator.','That seed splits the vocabulary into green and red.','Red tokens are removed, even “beautiful”, the favourite.','It samples from green only and picks “lovely”. Then the whole process repeats.'];
+function step(){R1.forEach((r,i)=>{const[a,b,c]=r.children;let p=[40,30,20,10][i];if(s>=3)p=green[i]?[0,75,0,25][i]:0;b.style.width=p+'%';c.textContent=p+'%';a.className='t'+(s>=2?green[i]?' g':' r':'')+(s>=3&&!green[i]?' x':'')+(s==4&&i==1?' pick':'');b.style.background=s>=2?`var(--${green[i]?'g':'r'})`:''});$('say1').textContent=text[s];$('out1').textContent=s==4?'lovely':'___';$('next1').textContent=s==4?'Start again':'Next step'}
+$('next1').onclick=()=>{s=(s+1)%5;step()};step();
+let L=[4,3,2,1];
+function soft(){const d=+$('d').value,e=L.map((l,i)=>Math.exp(l+(green[i]?d:0))),sum=e.reduce((a,b)=>a+b);let gs=0;[...$('bars2').children].forEach((r,i)=>{const[a,b,c]=r.children,p=e[i]/sum*100;if(green[i])gs+=p;a.className='t '+(green[i]?'g':'r');b.style.width=p+'%';b.style.background=`var(--${green[i]?'g':'r'})`;c.textContent=p.toFixed(0)+'%'});$('dv').textContent=d.toFixed(1);$('say2').textContent=`Chance of picking a green word: ${gs.toFixed(0)}%. `+(d==0?'No bias yet: this is the model’s normal behaviour.':'Green words are favoured, but red words are not banned.')}
+$('d').oninput=soft;
+$('obama').onclick=()=>{const on=L[0]==4;L=on?[12,3,2,1]:[4,3,2,1];$('obama').textContent=on?'Back to several good choices':'Make one word overwhelmingly likely';soft()};soft();
+const C='The model wrote a short story about rain today'.split(' ');
+function chain(hit=[],ed){$('chain').innerHTML=C.map((w,i)=>`<span class="t ${i===ed?'pick':hit.includes(i)?'r':''}">${i===ed?'✎ ':''}${w}</span>`).join('')}
+chain();let timers=[];
+const stop=()=>{timers.forEach(clearTimeout);timers=[]};
+$('naive').onclick=()=>{stop();chain([],2);[3,4,5,6,7].forEach((x,n,a)=>timers.push(setTimeout(()=>chain(a.slice(0,n+1),2),350*(n+1))));$('say3').textContent='All five following lists are reshuffled by one edit.'};
+$('smart').onclick=()=>{stop();chain([],2);timers.push(setTimeout(()=>chain([5],2),400));$('say3').textContent='Each later decision changes with probability about 1/5, so about one of the five is reshuffled on average.'};
+const sc={s1:[['beautiful (8)','83, 24, 67','r','Smallest hash 24 gives red. “lovely” is within δ of the best, so try it.'],['lovely (7)','51, 90, 12','g','Smallest hash 12 gives green. Choose “lovely”.']],
+s2:[['beautiful (8)','83, 24, 67','r','Red. The next logit, 7, is within δ, so keep looking.'],['lovely (7)','51, 90, 12','r','Red. The next logit, 6, is exactly δ below the best, so keep looking.'],['sunny (6)','44, 31, 75','r','Red. The next logit, 5, is more than δ below 8. Give up and take “beautiful”.']]};
+for(const k in sc)$(k).onclick=()=>{stop();$('search').innerHTML='';sc[k].forEach((c,n)=>timers.push(setTimeout(()=>{$('search').insertAdjacentHTML('beforeend',`<tr><td>${c[0]}</td><td>${c[1]}</td><td><span class="t ${c[2]}">${c[2]=='g'?'green':'red'}</span></td></tr>`);$('say4').textContent=c[3]},n*1600)))};
+$('dots').innerHTML='<i></i>'.repeat(100);const D=[...$('dots').children];let scan;
+function run(G){clearInterval(scan);D.forEach(d=>d.className='');let n=0,g=0;scan=setInterval(()=>{const y=Math.floor((n+1)*G/100)>Math.floor(n*G/100);D[n].className=y?'g':'r';g+=y;n++;const z=(g-.5*n)/Math.sqrt(.25*n);$('z').textContent='z = '+z.toFixed(1);$('say5').textContent=`${g} green of ${n} tokens.`+(n==100?(z>4?' Above 4: watermark flagged.':' Below 4: no watermark detected.'):'');if(n==100)clearInterval(scan)},35)}
+$('human').onclick=()=>run(50);$('wm').onclick=()=>run(80);
+</script>
+</body>
+</html>
