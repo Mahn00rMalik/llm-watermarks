@@ -227,8 +227,6 @@ A higher Z-score indicates stronger statistical evidence against the null hypoth
 | Red tokens allowed? | No | Yes | Yes, when necessary |
 | Green tokens | Compulsory | Preferred | Searched for |
 | Secret key | Not in basic version | Not in basic version | Yes |
-| Main goal | Proof of concept | Practical watermarking | Private and robust watermarking |
-| Main limitation | Can damage text quality | Public rule can be targeted | More complex |
 
 ## 7. How the algorithms evolve
 
@@ -239,8 +237,6 @@ A higher Z-score indicates stronger statistical evidence against the null hypoth
 ## 8. Key takeaways
 
 The main trade-off is between watermark strength, text quality, and robustness against watermark removal.
-
-For someone starting research in LLM watermarking, Algorithm 2 is a good starting point. Understanding tokenization, logits, softmax, pseudorandom generators, entropy, and Z-scores makes the other algorithms easier to follow.
 
 ## Reference
 
