@@ -1,0 +1,6 @@
+# Tested with Python 3.12 (CPU-only torch build; swap in a CUDA build if you have a GPU)
+torch==2.16.0
+transformers==5.27.1
+gradio==6.34.0
+pandas==3.1.2
+matplotlib==3.11.2
