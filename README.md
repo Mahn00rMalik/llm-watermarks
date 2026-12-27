@@ -79,16 +79,7 @@ enabled, since it loads a second, larger oracle model). Useful flags:
 
 Run `python watermark_lab.py --help` for the full list.
 
-## Deploying the website (GitHub Pages)
-
-The `docs/` folder is a self-contained copy of the website (same files as `results/`) so GitHub Pages can
-serve it directly. In the repo's **Settings → Pages**, set **Source** to *Deploy from a branch*, branch
-`main`, folder `/docs`. The site will then be live at
-[mahn00rmalik.github.io/llm-watermarks](https://mahn00rmalik.github.io/llm-watermarks/).
-
 ## Citation
-
-If you use this, please also cite the original paper this project is built on:
 
 > Kirchenbauer, J., Geiping, J., Wen, Y., Katz, J., Miers, I., & Goldstein, T. (2023).
 > *A Watermark for Large Language Models.* [arXiv:2301.10226](https://arxiv.org/abs/2301.10226)
